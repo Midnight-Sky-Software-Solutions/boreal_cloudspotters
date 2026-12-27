@@ -5,8 +5,9 @@ import { toCustomValues } from "@/lib/fields";
 import { date, money } from "@/lib/format";
 import type { Checkout as CheckoutInfo, CustomField, Member, MemberInvoice, MemberStatus } from "@/lib/types";
 import { CustomFieldInput } from "../fields";
-import { ApiError, freshUser, memberApi, SignedOutError, userManager, type AuthSettings } from "./auth";
+import { ApiError, freshUser, memberApi, SignedOutError, signInHosted, signOut, type AuthSettings } from "./auth";
 import { Checkout } from "./Checkout";
+import { CodeSignIn } from "./CodeSignIn";
 
 const STATUS: Record<MemberStatus, { note: string; tone: string; canEdit: boolean; canPay: boolean }> = {
   Pending: { note: "Your application is waiting for approval. You can pay dues once approved.", tone: "", canEdit: true, canPay: false },
@@ -69,19 +70,45 @@ export function Portal({ settings, fields, tierNames }: Props) {
     }
   }
 
-  const signIn = () => run(() => userManager(settings).signinRedirect());
+  const signIn = () => run(() => signInHosted(settings));
+
+  const signedInWithCode = () => {
+    setMessage(undefined);
+    setData("loading");
+    void load();
+  };
+
+  const leave = () =>
+    run(async () => {
+      const warning = await signOut(settings);
+      setCheckout(undefined);
+      setData("signed-out");
+      if (warning) setMessage({ text: warning, ok: false });
+    });
 
   if (data === "loading") return <p>Loading your membership…</p>;
 
   if (data === "signed-out") {
     return (
-      <div className="card">
-        <p>Sign in on the hosted page to see your membership. This site never sees your password.</p>
-        {message && <p className="notice error">{message.text}</p>}
-        <button onClick={signIn} disabled={busy}>
-          Sign in
-        </button>
-      </div>
+      <>
+        {message && (
+          <p className={`notice ${message.ok ? "ok" : "error"}`} role="status">
+            {message.text}
+          </p>
+        )}
+        <div className="card">
+          <h2>Hosted sign-in page</h2>
+          <p>Sign in with your password on Membership Core’s page. This site never sees your password.</p>
+          <button onClick={signIn} disabled={busy}>
+            Sign in
+          </button>
+        </div>
+        <div className="card">
+          <h2>Emailed code</h2>
+          <p>Stay on this site and sign in with a six-digit code. No password needed.</p>
+          <CodeSignIn settings={settings} onSignedIn={signedInWithCode} />
+        </div>
+      </>
     );
   }
 
@@ -146,7 +173,7 @@ export function Portal({ settings, fields, tierNames }: Props) {
               {member.doNotRenew ? "Resume renewal" : "Stop renewing"}
             </button>
           )}
-          <button className="secondary" onClick={() => run(() => userManager(settings).signoutRedirect())}>
+          <button className="secondary" disabled={busy} onClick={leave}>
             Sign out
           </button>
         </div>

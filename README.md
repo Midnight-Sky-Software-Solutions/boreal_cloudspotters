@@ -5,7 +5,7 @@ A public site and member portal for a **fictional** association, built with Next
 | Route | What it does |
 | --- | --- |
 | `/`, `/join` | Tiers and signup (server action using the Management API) |
-| `/portal`, `/portal/callback` | OIDC authorization code + PKCE, profile and custom fields, invoices, Stripe Connect checkout |
+| `/portal`, `/portal/callback` | Two sign-in paths to compare (hosted page with authorization code + PKCE, or an emailed code on this site), profile and custom fields, invoices, Stripe Connect checkout |
 | `/lab` | Passcode-gated API Inspector and webhook delivery log |
 | `/api/webhooks/membership-core` | Signed webhook receiver with Resend email |
 
@@ -30,6 +30,8 @@ npm run dev
 4. **OIDC clients:** add a `Public` client. For every address (`http://localhost:3000`, production, any preview you use) register:
    - Redirect URI: `<ORIGIN>/portal/callback` (this also allows the origin through CORS)
    - Post-logout redirect URI: `<ORIGIN>/portal`
+
+   For the emailed-code path, also turn on **Allow emailed-code sign-in** for that client.
 5. **Online payments:** connect a Stripe account.
 6. **Webhooks:** add `https://<YOUR_SITE>/api/webhooks/membership-core` and copy the `mpwhsec_` secret.
 
@@ -55,7 +57,10 @@ The Membership Core documentation and OpenAPI files take precedence.
 
 ## Design notes
 
-- **Tokens:** the access token stays in memory. The rotating refresh token and ID token are in `sessionStorage`, so they are exposed to any script injection on this origin. A duplicated tab shares one refresh token and may be signed out.
+- **Two sign-in paths:** Membership Core advises one per site; this demo shows both so they can be compared. Both use the same client, session handling and member endpoints.
+- **Tokens:** the access token stays in memory. The rotating refresh token (and ID token, when issued on sign-in or refresh) is in `sessionStorage`, so it is exposed to any script injection on this origin. Each new tab signs in separately.
+- **Duplicated tabs:** refresh and sign-out run under a Web Lock, and `localStorage` holds hashes of used refresh tokens. A duplicated tab is signed out locally instead of replaying a used token. Browsers without Web Locks lose the cross-tab serialisation.
+- **Sign-out:** the tab is always cleared, and a failed revocation is shown to the member. Only hosted-page sessions also go through the hosted logout.
 - **Status rules in the portal** (for example no payment while `Pending`) guide the interface only; Membership Core is what enforces access.
 - **Payments:** only Membership Core marks an invoice paid; the portal polls after Stripe confirms.
 - **Signup abuse:** there is a honeypot and a per-address limit, but no CAPTCHA or email verification before the member record is created.

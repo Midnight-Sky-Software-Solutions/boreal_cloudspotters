@@ -20,6 +20,7 @@ export function JoinForm({ tiers, fields, selected }: { tiers: Tier[]; fields: C
             : "Your membership is set up."}{" "}
           Check your email for a link to set your password. If nothing arrives, use “forgot password” on the sign-in page.
         </p>
+        <p>Prefer no password? On the member portal, enter your email under “Emailed code” instead.</p>
         {state.done.paid && <p>Once signed in, you can pay your dues from the member portal.</p>}
         <Link className="button" href="/portal">
           Go to the member portal
