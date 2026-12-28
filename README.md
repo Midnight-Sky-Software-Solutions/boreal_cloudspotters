@@ -43,7 +43,7 @@ The `revalidate-content` Sanity Function ([sanity.blueprint.ts](sanity.blueprint
 It runs in Sanity's cloud, so it needs the deployed site, not `localhost`. After the site with `/api/revalidate` is live, set `SANITY_REVALIDATE_SECRET` (long and random) in Vercel, redeploy, then from the repository root:
 
 ```powershell
-npx sanity@latest blueprints init . --type ts --stack-name production --project-id ortdrr9q   # once
+npx sanity@latest blueprints init . --stack-name production --project-id ortdrr9q   # once per machine; add --stack-id <ID> to reuse an existing stack
 npx sanity@latest blueprints plan
 npx sanity@latest blueprints deploy
 npx sanity@latest functions env add revalidate-content SITE_URL https://<YOUR_SITE>
