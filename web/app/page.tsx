@@ -26,16 +26,18 @@ export default async function Home() {
         </Link>
       </section>
       <section>
-        <h2>Membership tiers</h2>
+        <h2 className="section-title">Membership tiers</h2>
         {!live && <p className="notice">Preview tiers: the live tier list is not available.</p>}
         <div className="grid">
           {tiers.map((tier) => (
-            <article className="card" key={tier.name}>
+            <article className="card tier" key={tier.name}>
               <h3>{tier.name}</h3>
               <p className="price">{tier.priceCents ? money(tier.priceCents, tier.currencyCode) : "Free"}</p>
               <p>{tier.description}</p>
               <p className="muted">{renewal(tier)}</p>
-              <Link href={tier.tierId ? `/join?tier=${tier.tierId}` : "/join"}>Choose {tier.name}</Link>
+              <Link className="button secondary" href={tier.tierId ? `/join?tier=${tier.tierId}` : "/join"}>
+                Choose {tier.name}
+              </Link>
             </article>
           ))}
         </div>
