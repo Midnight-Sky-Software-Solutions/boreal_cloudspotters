@@ -1,30 +1,67 @@
 # Boreal Cloudspotters & Tea Enthusiasts Society
 
-A public site and member portal for a **fictional** association, built with Next.js (App Router) on [Membership Core](https://www.membershipcore.com/docs). It deploys to Vercel as a single app with no proxy or extra backend.
+A public site and member portal for a **fictional** association, built with Next.js (App Router) on [Membership Core](https://www.membershipcore.com/docs). The site deploys to Vercel as a single app with no proxy or extra backend.
+
+| Folder | What it is |
+| --- | --- |
+| `web/` | The Next.js app |
+| `studio/` | Standalone [Sanity](https://www.sanity.io/docs) Studio for posts, pages and FAQs |
 
 | Route | What it does |
 | --- | --- |
 | `/`, `/join` | Tiers and signup (server action using the Management API) |
 | `/portal`, `/portal/callback` | Two sign-in paths to compare (hosted page with authorization code + PKCE, or an emailed code on this site), profile and custom fields, invoices, Stripe Connect checkout |
 | `/lab` | Passcode-gated API Inspector and webhook delivery log |
+| `/posts`, `/pages/<slug>`, `/faq` | Editorial content from Sanity, with draft preview |
 | `/api/webhooks/membership-core` | Signed webhook receiver with Resend email |
 
 ## Run locally
 
+Run from the repository root. Each app has its own dependencies and lockfile.
+
 ```powershell
-npm install
-Copy-Item .env.example .env.local   # then fill it in
-npm run dev
+npm run install:all
+Copy-Item web\.env.example web\.env.local   # then fill it in
+npm run dev:web      # http://localhost:3000
+npm run dev:studio   # http://localhost:3333, in a second terminal
 ```
 
-`npm test`, `npm run typecheck` and `npm run build` check the project. Without configuration the site still renders, with preview tiers and signup, sign-in and the Lab disabled.
+`npm test`, `npm run typecheck` and `npm run build` check the project. Without configuration the site still renders, with preview tiers and signup, sign-in, the Lab and Sanity content disabled.
+
+## Content (Sanity)
+
+Project `ortdrr9q`, dataset `production`. CMS code lives in `web/src/cms/`. **Never put member status, tiers, dues or entitlements in Sanity**: membership state comes from OIDC claims and `/v1/member/*`.
+
+1. `cd studio`, then `npx sanity login` and `npx sanity schemas deploy`.
+2. For draft preview, create a **Viewer** token in [Sanity Manage](https://www.sanity.io/manage) and set it as `SANITY_API_READ_TOKEN` in `web/.env.local`. Never prefix it with `NEXT_PUBLIC_`.
+3. Open the Studio's **Presentation** tool to preview drafts.
+
+### Publish updates
+
+The `revalidate-content` Sanity Function ([sanity.blueprint.ts](sanity.blueprint.ts), `functions/`) calls `POST /api/revalidate` when a post, page or FAQ is published or deleted, so the site updates on the next request. Without it, changes appear within about a minute.
+
+It runs in Sanity's cloud, so it needs the deployed site, not `localhost`. After the site with `/api/revalidate` is live, set `SANITY_REVALIDATE_SECRET` (long and random) in Vercel, redeploy, then from the repository root:
+
+```powershell
+npx sanity@latest blueprints init . --type ts --stack-name production --project-id ortdrr9q   # once
+npx sanity@latest blueprints plan
+npx sanity@latest blueprints deploy
+npx sanity@latest functions env add revalidate-content SITE_URL https://<YOUR_SITE>
+npx sanity@latest functions env add revalidate-content SANITY_REVALIDATE_SECRET <SECRET>
+npx sanity@latest functions logs revalidate-content
+```
+
+
+After changing schemas or queries, run `npm run typegen` and commit `web/sanity.types.ts`.
+
+For a deployed Studio (`npm run deploy --prefix studio`), build it with `SANITY_STUDIO_PREVIEW_URL` set to the site's URL, set `SANITY_STUDIO_URL` in Vercel to the Studio's URL, then redeploy the site (the framing header is fixed at build time).
 
 ## Set up the tenant
 
 1. Create the organization with slug `boreal-cloudspotters` ([quickstart](https://www.membershipcore.com/docs/quickstart); needs an invite code).
 2. Create a temporary key with `tiers:read tiers:write custom-fields:read custom-fields:write`, run the seed, then revoke the key:
    ```powershell
-   $env:MEMBERSHIP_CORE_SEED_KEY="<API_KEY>"; npm run seed
+   $env:MEMBERSHIP_CORE_SEED_KEY="<API_KEY>"; npm run seed --prefix web
    ```
 3. Create the site's key with only: `tiers:read custom-fields:read members:read members:create members:invite invoices:read invoices:write audit-logs:read`.
 4. **OIDC clients:** add a `Public` client. For every address (`http://localhost:3000`, production, any preview you use) register:
@@ -39,7 +76,7 @@ The sandbox (`boreal-cloudspotters-sandbox`, `mp_test_` keys, `MEMBERSHIP_CORE_S
 
 ## Deploy to Vercel
 
-Import the repository and set the variables from [.env.example](.env.example). None use `NEXT_PUBLIC_`.
+Import the repository, set **Root Directory** to `web`, and set the variables from [web/.env.example](web/.env.example). None use `NEXT_PUBLIC_`.
 
 Add **Upstash Redis** from the Vercel Marketplace (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) for a real deployment. Without it, the delivery log, webhook de-duplication and rate limits live in one function instance's memory, so the Lab may not show deliveries handled by another instance.
 

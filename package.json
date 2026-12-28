@@ -1,35 +1,23 @@
 {
-  "name": "boreal-cloudspotters",
-  "version": "0.1.0",
+  "name": "boreal-cloudspotters-repo",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run",
-    "seed": "node scripts/seed.mjs"
+    "install:all": "npm ci && npm ci --prefix web && npm ci --prefix studio",
+    "dev:web": "npm run dev --prefix web",
+    "dev:studio": "npm run dev --prefix studio",
+    "build": "npm run build --prefix web && npm run build --prefix studio",
+    "test": "npm test --prefix web",
+    "typecheck": "tsc && npm run typecheck --prefix web && npm run typecheck --prefix studio",
+    "typegen": "npm run typegen --prefix studio"
   },
   "engines": {
-    "node": ">=22"
-  },
-  "dependencies": {
-    "@stripe/react-stripe-js": "^8.0.1",
-    "@stripe/stripe-js": "^10.5.1",
-    "next": "^16.5.3",
-    "oidc-client-ts": "^3.5.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-email": "^6.11.23",
-    "resend": "^6.51.2",
-    "server-only": "^0.0.1"
+    "node": ">=22.21"
   },
   "devDependencies": {
+    "@sanity/blueprints": "^0.41.2",
+    "@sanity/functions": "^1.13.0",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "typescript": "~5.9"
   }
 }

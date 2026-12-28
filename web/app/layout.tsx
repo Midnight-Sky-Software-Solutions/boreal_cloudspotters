@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cms } from "@/src/cms/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,6 +17,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             ☁ Boreal Cloudspotters
           </Link>
           <nav>
+            {cms && (
+              <>
+                <Link href="/posts">Posts</Link>
+                <Link href="/faq">FAQ</Link>
+              </>
+            )}
             <Link href="/join">Join</Link>
             <Link href="/portal">Member portal</Link>
             <Link href="/lab">Integration Lab</Link>
